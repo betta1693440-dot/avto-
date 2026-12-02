@@ -1,40 +1,3 @@
-name: Build APK
-
-on:
-  push:
-    branches: [ "main" ]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Build Web App & Simulate APK Pack
-        run: |
-          echo "Building AvtoQism POS..."
-          mkdir -p build-output
-          zip -r build-output/avtoqism-pos-app.zip www/
-
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: avtoqism-apk-artifact
-          path: build-output/*.zip
-#!/bin/bash
-# AvtoQism POS - tum dosyalari olusturur. Bos bir repo klasorunde calistirin.
-set -e
-mkdir -p www .github/workflows
-
-# --- 1. WEB UYGULAMASI (index.html) ---
-cat > 'www/index.html' <<'EOF_AQ'
 <!DOCTYPE html>
 <html lang="uz"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -176,48 +139,84 @@ function collect(id){const c=S.customers.find(x=>x.id===id),a=Math.min(num($('#c
 /* ---------- REPORT ---------- */
 function vRep(){const all=rd==='ALL',ss=S.sales.filter(s=>all||s.isoDate===rd),pp=S.purchases.filter(p=>all||p.isoDate===rd),rev=ss.filter(s=>s.paymentCode!=='COLLECT'),cash=ss.reduce((a,s)=>a+(s.paymentCode==='CREDIT'?(s.paid||0):s.total),0),sv=rev.reduce((a,s)=>a+s.total,0),pr=rev.reduce((a,s)=>a+s.profit,0),bv=pp.reduce((a,p)=>a+p.totalCost,0),
 rows=[...rev.map(s=>({d:s.date,t:s.paymentCode,x:s.customerName+' — '+s.itemsSummary,a:s.total,id:s.id,k:'s'})),...ss.filter(s=>s.paymentCode==='COLLECT').map(s=>({d:s.date,t:'COLLECT',x:s.customerName,a:s.total,k:'c'})),...pp.map(p=>({d:p.date,t:'BUY',x:p.partName+' ×'+p.qty+(p.supplierNote?' • '+p.supplierNote:''),a:-p.totalCost,k:'b'}))].reverse();
-LR=rows;RS={sv,cash,bv,pr};$('#v').innerHTML='<div class="card noprint"><div class="row"><button class="btn s '+(rd===iso(0)?'':'gh')+'" onclick="rd=iso(0);vRep()">'+T('today')+'</button><button class="btn s '+(rd===iso(-1)?'':'gh')+'" onclick="rd=iso(-1);vRep()">'+T('yest')+'</button><button class="btn s '+(all?'':'gh')+'" onclick="rd=\'ALL\';vRep()">'+T('all')+'</button><input type="date" class="g" value="'+(all?'':rd)+'" onchange="rd=this.value||iso(0);vRep()"></div></div><div class="grid2" style="margin-bottom:10px"><div class="stat"><span class="mut">'+T('sales')+'</span><b>'+money(sv)+'</b></div><div class="stat"><span class="mut">💵 Cash+Card</span><b>'+money(cash)+'</b></div><div class="stat"><span class="mut">'+T('buys')+'</span><b>'+money(bv)+'</b></div>'+(owner?'<div class="stat"><span class="mut">'+T('profit')+'</span><b style="color:var(--ok)">'+money(pr)+'</b></div><div class="stat" style="grid-column:span 2"><span class="mut">'+T('stockval')+'</span><b>'+money(S.parts.reduce((a,p)=>a+p.buyPrice*p.stock,0))+'</b></div>':'')+'</div><div class="card"><div class="row sb"><b>'+T('ledger')+'</b></div>'+(rows.length?'<table>'+rows.map(r=>'<tr><td>'+esc(r.d)+'<br><span class="chip">'+r.t+'</span></td><td>'+esc(r.x)+'</td><td style="text-align:right;font-weight:700;color:'+(r.a<0?'var(--bad)':'var(--ink)')+'">'+money(r.a)+'</td></tr>').join('')+'</table>':'<div class="mut" style="text-align:center;padding:12px">'+T('empty')+'</div>')+'</div>'}
-/* ---------- BACKUP / PDF ---------- */
-function backup(){const d=JSON.stringify({sh:shops(),cur:CUR,s:S},null,2),b=new Blob([d],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='avtoqism_backup_'+iso(0)+'.json';a.click()}
-function pdfReceipt(){window.print()}function pdfStock(){window.print()}function pdfReport(){window.print()}
-const boot=()=>{const a=shops();if(!a.length){auth(true);return}let sid=localStorage[KS],sh=a.find(x=>x.sid===sid)||a[0];openShop(sh);shell()};
-boot();
+LR=rows;RS={sv,cash,bv,pr};$('#v').innerHTML='<div class="card noprint"><div class="row"><button class="btn s '+(rd===iso(0)?'':'gh')+'" onclick="rd=iso(0);vRep()">'+T('today')+'</button><button class="btn s '+(rd===iso(-1)?'':'gh')+'" onclick="rd=iso(-1);vRep()">'+T('yest')+'</button><button class="btn s '+(all?'':'gh')+'" onclick="rd=\'ALL\';vRep()">'+T('all')+'</button><input type="date" class="g" value="'+(all?'':rd)+'" onchange="rd=this.value||iso(0);vRep()"></div></div><div class="grid2" style="margin-bottom:10px"><div class="stat"><span class="mut">'+T('sales')+'</span><b>'+money(sv)+'</b></div><div class="stat"><span class="mut">💵 Cash+Card</span><b>'+money(cash)+'</b></div><div class="stat"><span class="mut">'+T('buys')+'</span><b>'+money(bv)+'</b></div>'+(owner?'<div class="stat"><span class="mut">'+T('profit')+'</span><b style="color:var(--ok)">'+money(pr)+'</b></div><div class="stat" style="grid-column:span 2"><span class="mut">'+T('stockval')+'</span><b>'+money(S.parts.reduce((a,p)=>a+p.buyPrice*p.stock,0))+'</b></div>':'')+'</div><div class="card"><div class="row sb"><b>'+T('ledger')+'</b><button class="btn s gh noprint" onclick="pdfReport()">📄 PDF</button><button class="btn s gh noprint" onclick="csv()">⬇ CSV</button></div><table>'+(rows.map(r=>'<tr><td class="mut">'+esc(r.d)+'</td><td>'+esc(r.x)+'<br><span class="chip">'+esc(r.t)+'</span></td><td style="text-align:right;font-weight:800;color:'+(r.a<0?'var(--bad)':'var(--ok)')+'">'+money(r.a)+(r.k==='s'?'<br><a class="noprint" style="color:var(--bad);font-size:11px" onclick="voidSale(\''+r.id+'\')">'+T('ret')+'</a>':'')+'</td></tr>').join('')||'<tr><td class="mut">—</td></tr>')+'</table></div>'}
+async function saveFile(n,d,m,isB64){const C=window.Capacitor,P=C&&C.Plugins;try{if(P&&P.Filesystem&&P.Share){const w=await P.Filesystem.writeFile({path:n,data:isB64?d:btoa(unescape(encodeURIComponent(d))),directory:'CACHE'});await P.Share.share({title:n,files:[w.uri]});return}}catch(e){}
+const bin=isB64?Uint8Array.from(atob(d),c=>c.charCodeAt(0)):d;try{const f=new File([bin],n,{type:m});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:n});return}}catch(e){}
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bin],{type:m}));a.download=n;a.click()}
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t)};
+function mkPdf(pg){const parts=[],xr=[];let off=0;const add=x=>{const b=typeof x==='string'?new TextEncoder().encode(x):x;parts.push(b);off+=b.length},ob=(n,body)=>{xr[n]=off;add(n+' 0 obj\n'+body+'\nendobj\n')};add('%PDF-1.4\n');
+ob(1,'<</Type/Catalog/Pages 2 0 R>>');ob(2,'<</Type/Pages/Kids['+pg.map((_,i)=>(3+3*i)+' 0 R').join(' ')+']/Count '+pg.length+'>>');
+pg.forEach((p,i)=>{const c='q 595 0 0 842 0 0 cm /I Do Q';ob(3+3*i,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I '+(5+3*i)+' 0 R>>>>/Contents '+(4+3*i)+' 0 R>>');ob(4+3*i,'<</Length '+c.length+'>>\nstream\n'+c+'\nendstream');xr[5+3*i]=off;add((5+3*i)+' 0 obj\n<</Type/XObject/Subtype/Image/Width '+p.w+'/Height '+p.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+p.d.length+'>>\nstream\n');add(p.d);add('\nendstream\nendobj\n')});
+const N=3+3*pg.length,x0=off;add('xref\n0 '+N+'\n0000000000 65535 f \n');for(let i=1;i<N;i++)add(String(xr[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<</Size '+N+'/Root 1 0 R>>\nstartxref\n'+x0+'\n%%EOF');
+const o=new Uint8Array(off);let k=0;parts.forEach(b=>{o.set(b,k);k+=b.length});return o}
+async function sharePdf(name,title,lines){toast('📄 ...');const W=1190,H=1684,M=70,LH=36,cv=[];let c,x,y;const F=b=>(b?'bold ':'')+'24px Arial,Helvetica,sans-serif',np=()=>{c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#0f172a';y=M+20;cv.push(c)};np();x.font='bold 38px Arial,sans-serif';x.fillText(title,M,y);y+=LH+8;x.font='20px Arial,sans-serif';x.fillStyle='#64748b';x.fillText(now()+' • AvtoQism POS',M,y);x.fillStyle='#0f172a';y+=LH+10;
+for(const l of lines){if(l==='-'){x.fillRect(M,y-24,W-2*M,2);y+=8;continue}const[a,r,b]=l;x.font=F(b);const rw=r?x.measureText(r).width+24:0,mx=W-2*M-rw,ls=[];let cur='';String(a).split(' ').forEach(w=>{const t=cur?cur+' '+w:w;if(x.measureText(t).width>mx&&cur){ls.push(cur);cur=w}else cur=t});ls.push(cur);
+ls.forEach((t,i)=>{if(y>H-M){np();x.font=F(b)}x.fillText(t,M,y);if(i===0&&r){x.textAlign='right';x.fillText(r,W-M,y);x.textAlign='left'}y+=LH})}
+const pg=cv.map(k=>({d:Uint8Array.from(atob(k.toDataURL('image/jpeg',.88).split(',')[1]),ch=>ch.charCodeAt(0)),w:W,h:H}));await saveFile(name,b64(mkPdf(pg)),'application/pdf',true)}
+function pdfReport(){const all=rd==='ALL';if(tab!=='rep'){rd=iso(0);tab='rep';vRep()}const L2=[[T('sales'),money(RS.sv),1],[T('buys'),money(RS.bv),1],['💵 Cash+Card',money(RS.cash),1]];if(owner)L2.push([T('profit'),money(RS.pr),1]);L2.push('-');LR.forEach(r=>L2.push([r.d+'  ['+r.t+']  '+r.x,money(r.a)]));sharePdf('hisobot_'+(rd==='ALL'?'all':rd)+'.pdf',user()+' — '+T('rep')+' '+(rd==='ALL'?T('all'):rd),L2)}
+function pdfStock(){const L2=[[T('stockval'),money(S.parts.reduce((a,p)=>a+p.buyPrice*p.stock,0)),1],'-'];S.parts.forEach(p=>L2.push([p.name+' • '+(p.oem||'')+' • '+(p.shelf||''),p.stock+' '+T('units')+' × '+money(p.sellPrice),p.stock<=4]));sharePdf('ombor_'+iso(0)+'.pdf',user()+' — '+T('stock'),L2)}
+function pdfReceipt(){sharePdf('chek_'+Date.now()+'.pdf',user(),$('#rcp').textContent.split('\n').map(l=>[l]))}
+function csv(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';saveFile('hisobot_'+(rd==='ALL'?'all':rd)+'.csv','\ufeff'+['Date,Type,Description,Amount'].concat(LR.map(r=>[r.d,r.t,r.x,r.a].map(q).join(','))).join('\n'),'text/csv')}
+function voidSale(id){if(!confirm(T('ret')+'?'))return;const s=S.sales.find(x=>x.id===id);if(!s)return;(s.itemsSummary.split(', ')).forEach(it=>{const m=it.match(/^(\d+)x (.+)$/);if(m){const p=S.parts.find(x=>x.name===m[2]);if(p)p.stock+=+m[1]}});
+if(s.paymentCode==='CREDIT'){const c=S.customers.find(x=>x.id===s.custId);if(c){const dv=s.total-(s.paid||0);c.balance=Math.max(0,c.balance-dv);c.history.unshift({date:now(),type:'PAYMENT',note:T('ret'),amount:dv})}}
+S.sales=S.sales.filter(x=>x.id!==id);save();toast(T('rets'));render()}
+/* ---------- BACKUP ---------- */
+function backup(){modal('<h3 style="margin:0 0 10px">💾 '+T('backup')+'</h3><button class="btn" style="width:100%" onclick="exportData()">'+T('export')+'</button><label>'+T('import')+'</label><input type="file" accept=".json,application/json" onchange="importData(this.files[0])"><button class="btn bad" style="width:100%;margin-top:14px" onclick="resetAll()">'+T('reset')+'</button>')}
+function exportData(){saveFile('avtoqism_'+iso(0)+'.json',JSON.stringify(S,null,1),'application/json')}
+function importData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!Array.isArray(s.parts)||!Array.isArray(s.customers))throw 0;if(!confirm(T('sure')))return;S=s;S.sales=S.sales||[];S.purchases=S.purchases||[];save();closeM();render();toast(T('saved'))}catch(e){toast('⚠️ JSON')}};r.readAsText(f)}
+function resetAll(){if(!confirm(T('sure')))return;S=seed();cart=[];save();closeM();render()}
+/* ---------- BOOT ---------- */
+function boot(){document.documentElement.lang=L.toLowerCase();shell()}
+document.addEventListener('DOMContentLoaded',()=>{const sh=shops().find(x=>x.sid===localStorage[KS]);if(sh){openShop(sh);boot()}else{shell();auth()}});
 </script></body></html>
-EOF_AQ
-
-# --- 2. GITHUB ACTIONS BUILD DOSYASI (.github/workflows/build) ---
-cat > '.github/workflows/build' <<'EOF_YAML'
-name: Build APK
-
+name: Build Android APK
 on:
   push:
-    branches: [ "main" ]
+    branches: [main, master]
   workflow_dispatch:
-
 jobs:
-  build:
+  apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Build Web App & Simulate APK Pack
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Install dependencies
+        run: npm install
+      - name: Add Android platform
+        run: npx cap add android
+      - name: Camera permission (barcode scanner)
         run: |
-          echo "Building AvtoQism POS..."
-          mkdir -p build-output
-          # Burada uygulamanızın dağıtılabilir dosyalarını bir arşiv veya APK simülasyonu olarak paketliyoruz
-          zip -r build-output/avtoqism-pos-app.zip www/
-
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' $M
+      - name: Sync web assets
+        run: npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
         with:
-          name: avtoqism-apk-artifact
-          path: build-output/*.zip
-EOF_YAML
-
-echo "Tamamlandi! Dosyalar olusturuldu."
+          name: AvtoQism-POS-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+{
+  "name": "avtoqism-pos",
+  "version": "2.0.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/share": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
+{
+  "appId": "com.avtoqism.pos",
+  "appName": "AvtoQism POS",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
