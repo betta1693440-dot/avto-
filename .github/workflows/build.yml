@@ -9,19 +9,201 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with:
+          node-version: 20
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - name: Install dependencies
-        run: npm install
-      - name: Add Android platform
-        run: npx cap add android
-      - name: Camera permission (barcode scanner)
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Create app files
+        run: |
+          mkdir -p www
+          cat > www/index.html <<'EOF_APP'
+          <!DOCTYPE html>
+          <html lang="uz"><head><meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+          <meta name="theme-color" content="#0f172a"><title>AvtoQism POS</title>
+          <style>
+          :root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--pri:#1e3a8a;--acc:#f59e0b;--ok:#059669;--bad:#dc2626;--r:16px}
+          @media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#162033;--ink:#e8eef9;--mut:#93a3bd;--line:#26334a;--pri:#3b66e0}}
+          *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%;margin:0}
+          body{font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);overscroll-behavior:none}
+          #app{max-width:520px;height:100dvh;margin:auto;display:flex;flex-direction:column;position:relative;overflow:hidden}
+          header{background:#0f172a;color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:8px}
+          header h1{font-size:16px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+          header small{display:block;font-size:11px;color:#94a3b8;font-weight:500}
+          .ib{border:0;border-radius:12px;background:#1e293b;color:#fff;min-width:38px;height:38px;font-weight:800;font-size:12px}
+          .ib.on{background:var(--acc);color:#0f172a}
+          main{flex:1;overflow-y:auto;padding:12px;padding-bottom:16px}
+          nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px)}
+          nav button{border:0;background:none;color:var(--mut);padding:6px 0;border-radius:12px;font-size:11px;font-weight:700;position:relative}
+          nav button span{display:block;font-size:20px}nav button.a{background:rgba(59,102,224,.14);color:var(--pri)}
+          nav i{position:absolute;top:2px;right:24%;background:var(--bad);color:#fff;border-radius:9px;font-size:10px;font-style:normal;padding:0 5px}
+          .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px}
+          .row{display:flex;align-items:center;gap:8px}.sb{justify-content:space-between}.wr{flex-wrap:wrap}.g{flex:1;min-width:0}
+          .chip{display:inline-block;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:800;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+          .chip.ok{background:#d1fae5;color:#065f46;border-color:#a7f3d0}.chip.lo{background:#fef3c7;color:#92400e;border-color:#fde68a}.chip.no{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+          .mut{color:var(--mut);font-size:12px}.b{font-weight:800}.big{font-size:17px;font-weight:800;color:var(--pri)}
+          button.btn{border:0;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;background:var(--pri);color:#fff}
+          .btn.s{padding:7px 10px;font-size:12px}.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.gh{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.btn.am{background:var(--acc);color:#0f172a}
+          .btn:disabled{opacity:.4}.btn:active,.ib:active{transform:scale(.96)}
+          input,select,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px}
+          label{display:block;font-size:11px;font-weight:700;color:var(--mut);margin:8px 0 3px}
+          .pills{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.pills button{white-space:nowrap}
+          .sticky{position:sticky;top:-12px;background:var(--bg);padding:12px 0 2px;margin-top:-12px;z-index:5}
+          .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+          .stat{padding:10px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.stat b{display:block;font-size:16px;margin-top:2px}
+          .ov{position:absolute;inset:0;background:rgba(2,6,23,.7);display:flex;align-items:flex-end;z-index:30;animation:f .15s}
+          .sh{background:var(--card);width:100%;max-height:92%;overflow-y:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);animation:u .2s}
+          @keyframes u{from{transform:translateY(40px)}}@keyframes f{from{opacity:0}}
+          #toast{position:absolute;top:70px;left:50%;transform:translate(-50%,-10px);background:#0f172a;color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90%}
+          #toast.s{opacity:1;transform:translate(-50%,0)}
+          .auth{position:absolute;inset:0;background:var(--card);z-index:40;padding:28px 20px;overflow-y:auto}
+          table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+          pre{background:var(--bg);padding:10px;border-radius:12px;white-space:pre-wrap;font-size:12px}
+          video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
+          @media print{header,nav,.noprint{display:none!important}main{overflow:visible}}
+          </style></head><body><div id="app"></div>
+          <script>
+          'use strict';
+          const K='aq_pos_v2',KA='aq_auth_v2',KS='aq_sess_v2',KL='aq_lang',KO='aq_owner';
+          const D={UZ:{cur:"so'm",stock:'Ombor',cart:'Savat',cust:'Mijozlar',rep:'Hisobot',search:'Nomi, OEM, shtrix-kod, mashina...',all:'Barchasi',low:'Kam qolgan',out:'Tugagan',newp:'+ Yangi',scan:'📷',voice:'🎤',add:'Savatga',inc:'Savatda',oos:'Tugagan',units:'dona',qty:'Qoldiq',edit:'Tahrir',del:'O‘chir',restock:'+ Kirim',empty:'Hech narsa topilmadi',save:'Saqlash',cancel:'Bekor',name:'Nomi *',oem:'OEM',cross:'Analoglar',bar:'Shtrix-kod',shelf:'Javon',cars:'Avtomobillar',buy:'Xarid narxi',sell:'Sotuv narxi *',st:'Miqdor',cost:'Tannarx',cash:'💵 Naqd',card:'💳 Karta',credit:'📒 Nasiya',walk:'Oddiy mijoz',total:'Jami',cartEmpty:'Savat bo‘sh',clear:'Tozalash',done:'Sotuv yakunlandi ✅',needC:'Nasiya uchun mijoz tanlang',nostock:'Omborda yetarli emas',phone:'Telefon',shop:'Ustaxona',debt:'Qarz',collect:'Qarz undirish',amt:'Summa',hist:'Tarix',newc:'+ Mijoz',today:'Bugun',yest:'Kecha',sales:'Sotuv',buys:'Xarid',profit:'Foyda',stockval:'Ombor qiymati',ledger:'Kunlik jurnal',owner:'Egasi rejimi (tannarx/foyda)',backup:'Zaxira',export:'Eksport (JSON)',import:'Import',reset:'Hammasini o‘chirish',sure:'Aniq o‘chirilsinmi?',logout:'Chiqish',login:'Kirish',reg:'Do‘kon ochish',id:'Telefon yoki Gmail',pass:'Parol (kamida 4)',nm:'Egasi ismi',bad:'ID yoki parol xato',have:'Ro‘yxatdan o‘tganmisiz? Kirish',nw:'Yangi do‘kon ochish',copy:'Nusxa',copied:'Nusxalandi',print:'Chop etish',wa:'WhatsApp',close:'Yopish',saved:'Saqlandi',found:'Topildi',nf:'Topilmadi',pay:'To‘lov',sub:'Ombor • Skaner • Nasiya',noCam:'Kamera yo‘q — kodni qo‘lda kiriting',code:'Kod',find:'Qidirish',vns:'Ovoz qo‘llab-quvvatlanmaydi',dup:'Bu shtrix-kod mavjud',ret:'Bekor qilish',rets:'Sotuv bekor qilindi',disc:'Chegirma',paid:'Hozir to‘landi',sup:'Yetkazuvchi',rem:'📲 Qarz eslatma',day:'Bugun',cnt:'ta sotuv',lowc:'kam qolgan',csv:'CSV',remt:'Hurmatli mijoz, sizning qarzingiz:',left:'Qolgan qarz',exists:'Bu ID bilan do‘kon mavjud',newshop:'➕ Yangi do‘kon ochish',pdfr:'📄 PDF hisobot',pdfs:'📄 PDF ombor',shops:'Do‘konlar'},
+          TR:{cur:'₺',stock:'Stok',cart:'Sepet',cust:'Cariler',rep:'Rapor',search:'Ad, OEM, barkod, araç...',all:'Tümü',low:'Azalan',out:'Biten',newp:'+ Yeni',scan:'📷',voice:'🎤',add:'Sepete',inc:'Sepette',oos:'Tükendi',units:'adet',qty:'Stok',edit:'Düzenle',del:'Sil',restock:'+ Giriş',empty:'Sonuç bulunamadı',save:'Kaydet',cancel:'İptal',name:'Ürün adı *',oem:'OEM',cross:'Muadiller',bar:'Barkod',shelf:'Raf',cars:'Araçlar',buy:'Alış fiyatı',sell:'Satış fiyatı *',st:'Adet',cost:'Maliyet',cash:'💵 Nakit',card:'💳 Kart',credit:'📒 Veresiye',walk:'Peşin müşteri',total:'Toplam',cartEmpty:'Sepet boş',clear:'Temizle',done:'Satış tamamlandı ✅',needC:'Veresiye için cari seçin',nostock:'Stok yetersiz',phone:'Telefon',shop:'İşletme',debt:'Borç',collect:'Tahsilat',amt:'Tutar',hist:'Geçmiş',newc:'+ Cari',today:'Bugün',yest:'Dün',sales:'Satış',buys:'Alış',profit:'Kâr',stockval:'Stok değeri',ledger:'Günlük defter',owner:'Patron modu (maliyet/kâr)',backup:'Yedek',export:'Dışa aktar (JSON)',import:'İçe aktar',reset:'Tüm veriyi sil',sure:'Emin misiniz?',logout:'Çıkış',login:'Giriş',reg:'Dükkan aç',id:'Telefon veya Gmail',pass:'Şifre (en az 4)',nm:'Sahip adı',bad:'ID veya şifre hatalı',have:'Hesabın var mı? Giriş',nw:'Yeni dükkan aç',copy:'Kopyala',copied:'Kopyalandı',print:'Yazdır',wa:'WhatsApp',close:'Kapat',saved:'Kaydedildi',found:'Bulundu',nf:'Bulunamadı',pay:'Ödeme',sub:'Stok • Tarayıcı • Veresiye',noCam:'Kamera yok — kodu elle girin',code:'Kod',find:'Ara',vns:'Ses desteklenmiyor',dup:'Bu barkod kayıtlı',ret:'İptal et',rets:'Satış iptal edildi',disc:'İndirim',paid:'Şimdi ödenen',sup:'Tedarikçi',rem:'📲 Borç hatırlat',day:'Bugün',cnt:'satış',lowc:'azalan',csv:'CSV',remt:'Sayın müşterimiz, borcunuz:',left:'Kalan borç',exists:'Bu ID ile dükkan kayıtlı',newshop:'➕ Yeni dükkan aç',pdfr:'📄 PDF rapor',pdfs:'📄 PDF stok',shops:'Dükkanlar'}};
+          let LR=[];let L=localStorage[KL]==='TR'?'TR':'UZ',owner=localStorage[KO]!=='0',tab='stock',flt='ALL',q='',cart=[],rd=iso(0),cust0=null;
+          const T=k=>(D[L][k]??D.UZ[k]??k);
+          function iso(o){const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+          const now=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())};
+          const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+          const money=n=>{const v=(Number(n)||0).toLocaleString('tr-TR',{maximumFractionDigits:2});return L==='UZ'?v+" so'm":'₺'+v};
+          const $=s=>document.querySelector(s),uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+          const num=v=>Math.max(0,parseFloat(String(v).replace(',','.'))||0);
+          function seed(){return{parts:[
+          {id:'p1',name:'Yağ Filtresi / Moy filtri (Mann)',oem:'04E115561H',cross:'W712/95, OC977/1',barcode:'869100100101',shelf:'A-02',cars:'VW Golf 7, Passat B8',buyPrice:240,sellPrice:420,stock:18},
+          {id:'p2',name:'Ön Fren Balatası (Bosch)',oem:'5Q0698151',cross:'0986494660, GDB1956',barcode:'869100100102',shelf:'B-05',cars:'VW Golf 7, Audi A3',buyPrice:980,sellPrice:1650,stock:3},
+          {id:'p3',name:'Triger Seti (Mais)',oem:'7701477028',cross:'130C11551R',barcode:'869100100104',shelf:'C-04',cars:'Renault Megane, Clio 4',buyPrice:2250,sellPrice:3450,stock:0}],
+          customers:[{id:'c0',name:'Walk-in',workshop:'',phone:'',balance:0,isWalkIn:true,history:[]},{id:'c1',name:'Dilshod Usta',workshop:'Sergeli Servis',phone:'+998901234567',balance:0,history:[]}],sales:[],purchases:[]}}
+          function load(dk){try{let r=localStorage[dk]||(dk===K?localStorage.avtoqism_pos_data_v1:'');if(r){const s=JSON.parse(r);if(Array.isArray(s.parts)&&Array.isArray(s.customers)){s.sales=s.sales||[];s.purchases=s.purchases||[];if(!s.customers.some(c=>c.isWalkIn))s.customers.unshift({id:'c0',name:'Walk-in',workshop:'',phone:'',balance:0,isWalkIn:true,history:[]});return s}}}catch(e){}return seed()}
+          let S=seed(),DK=K,CUR=null,RS={};
+          const save=()=>{try{localStorage[DK]=JSON.stringify(S)}catch(e){toast('⚠️ Storage full')}};
+          let tt;function toast(m){const e=$('#toast');e.textContent=m;e.className='s';clearTimeout(tt);tt=setTimeout(()=>e.className='',2400)}
+          async function hash(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('aq|'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return btoa(unescape(encodeURIComponent(p)))}}
+          const normId=v=>{v=v.trim().toLowerCase();return v.includes('@')?v:v.replace(/[^\d+]/g,'')};
+          function modal(h){closeM();const o=document.createElement('div');o.className='ov';o.id='ov';o.onclick=e=>{if(e.target===o)closeM()};o.innerHTML='<div class="sh">'+h+'</div>';$('#app').appendChild(o)}
+          function closeM(){stopCam();const o=$('#ov');if(o)o.remove()}
+          /* ---------- AUTH (çoklu dükkan) ---------- */
+          function shops(){try{let a=JSON.parse(localStorage[KA]||'[]');if(!Array.isArray(a))a=[{...a,sid:'s1',dk:K}];return a}catch(e){return[]}}
+          function openShop(sh){DK=sh.dk;CUR=sh;S=load(DK);localStorage[KS]=sh.sid;cart=[];q='';tab='stock'}
+          function auth(reg){const has=shops().length>0;reg=reg||!has;
+          $('#app').insertAdjacentHTML('beforeend','<div class="auth" id="au"><div class="row sb"><b>🔧 AvtoQism POS</b><span>'+langBtns()+'</span></div><h2 style="margin:26px 0 4px">'+(reg?T('nw'):T('login'))+'</h2><p class="mut">'+T('sub')+'</p>'+(reg?'<label>'+T('nm')+'</label><input id="an" autocomplete="name">':'')+'<label>'+T('id')+'</label><input id="ai" autocomplete="username"><label>'+T('pass')+'</label><input id="ap" type="password" autocomplete="current-password"><p id="ae" style="color:var(--bad);font-weight:700"></p><button class="btn" style="width:100%;margin-top:6px" onclick="doAuth('+reg+')">'+(reg?T('reg'):T('login'))+'</button>'+(has?'<button class="btn gh" style="width:100%;margin-top:8px" onclick="$(\'#au\').remove();auth('+!reg+')">'+(reg?T('have'):T('newshop'))+'</button>':'')+'<p class="mut" style="text-align:center;margin-top:24px">🔒 Offline • local'+(has?' • '+T('shops')+': '+shops().length:'')+'</p></div>')}
+          async function doAuth(reg){const id=normId($('#ai').value),p=$('#ap').value,n=reg?$('#an').value.trim():'',e=$('#ae'),h0=await hash(p),a=shops();
+          if(id.length<5||p.length<4||(reg&&!n)){e.textContent=T('bad');return}
+          if(reg){if(a.some(x=>x.id===id)){e.textContent=T('exists');return}const sid=uid('s'),sh={sid,n,id,h:h0,dk:a.length?K+'_'+sid:K};if(!a.length&&localStorage[K]){}else{localStorage[sh.dk]=JSON.stringify(seed())}a.push(sh);localStorage[KA]=JSON.stringify(a);openShop(sh)}
+          else{const sh=a.find(x=>x.id===id&&x.h===h0);if(!sh){e.textContent=T('bad');return}openShop(sh)}
+          $('#au').remove();boot()}
+          const user=()=>CUR?CUR.n:'AvtoQism';
+          function logout(newShop){localStorage.removeItem(KS);cart=[];CUR=null;shell();auth(newShop===true)}
+          /* ---------- SHELL ---------- */
+          const langBtns=()=>['UZ','TR'].map(l=>'<button class="ib '+(L===l?'on':'')+'" onclick="setL(\''+l+'\')">'+l+'</button>').join(' ');
+          function setL(l){L=l;localStorage[KL]=l;document.documentElement.lang=l.toLowerCase();const a=$('#au');if(a){a.remove();auth(!localStorage[KA])}else shell()}
+          function shell(){$('#app').innerHTML='<header><h1>'+esc(user())+'<small>'+T('sub')+'</small></h1>'+langBtns()+'<button class="ib" onclick="menu()">⋮</button></header><main id="v"></main><nav>'+[['stock','📦'],['cart','🛒'],['cust','👥'],['rep','📊']].map(x=>'<button id="n-'+x[0]+'" onclick="go(\''+x[0]+'\')"><span>'+x[1]+'</span>'+T(x[0])+'</button>').join('')+'</nav><div id="toast"></div>';render()}
+          function go(t){tab=t;render()}
+          function render(){['stock','cart','cust','rep'].forEach(t=>{const b=$('#n-'+t);if(b){b.className=t===tab?'a':'';const i=b.querySelector('i');if(i)i.remove();if(t==='cart'&&cart.length)b.insertAdjacentHTML('beforeend','<i>'+cart.reduce((s,c)=>s+c.qty,0)+'</i>')}});({stock:vStock,cart:vCart,cust:vCust,rep:vRep})[tab]()}
+          function menu(){modal('<h3 style="margin:0 0 10px">⋮ '+esc(user())+'</h3><div class="row wr"><button class="btn gh g" onclick="closeM();pdfStock()">'+T('pdfs')+'</button><button class="btn gh g" onclick="closeM();pdfReport()">'+T('pdfr')+'</button><button class="btn gh g" onclick="backup()">💾 '+T('backup')+'</button><button class="btn gh g" onclick="toggleOwner()">'+(owner?'🔓':'🔒')+' '+T('owner')+'</button></div><button class="btn ok" style="width:100%;margin-top:8px" onclick="closeM();logout(true)">'+T('newshop')+'</button><button class="btn bad" style="width:100%;margin-top:8px" onclick="closeM();logout()">'+T('logout')+'</button>')}
+          function toggleOwner(){owner=!owner;localStorage[KO]=owner?'1':'0';closeM();render()}
+          /* ---------- STOCK ---------- */
+          function vStock(){const ts=S.sales.filter(x=>x.isoDate===iso(0)&&x.paymentCode!=='COLLECT'),lw=S.parts.filter(p=>p.stock<=4).length;$('#v').innerHTML='<div class="grid2" style="margin-bottom:8px"><div class="stat"><span class="mut">'+T('day')+'</span><b>'+money(ts.reduce((a,x)=>a+x.total,0))+'</b><span class="mut">'+ts.length+' '+T('cnt')+'</span></div><div class="stat"><span class="mut">⚠️ '+T('low')+'</span><b>'+lw+'</b><span class="mut">'+T('lowc')+'</span></div></div><div class="sticky"><div class="row"><input id="q" class="g" placeholder="'+T('search')+'" value="'+esc(q)+'" oninput="q=this.value;list()"><button class="ib" style="height:44px;background:var(--pri)" onclick="scanner()">'+T('scan')+'</button><button class="ib" style="height:44px;background:var(--acc);color:#000" onclick="voice()">'+T('voice')+'</button></div><div class="pills">'+[['ALL','all'],['LOW','low'],['OUT','out']].map(f=>'<button class="btn s '+(flt===f[0]?'':'gh')+'" onclick="flt=\''+f[0]+'\';vStock()">'+T(f[1])+'</button>').join('')+'<button class="btn s ok" onclick="partForm()">'+T('newp')+'</button></div></div><div id="pl"></div>';list()}
+          function list(){const k=q.trim().toLowerCase(),a=S.parts.filter(p=>(flt==='LOW'?p.stock>0&&p.stock<=4:flt==='OUT'?p.stock<=0:true)&&(!k||[p.name,p.oem,p.cross,p.barcode,p.cars,p.shelf].join(' ').toLowerCase().includes(k)));
+          $('#pl').innerHTML=a.length?a.map(p=>{const o=p.stock<=0,l=!o&&p.stock<=4,c=cart.find(x=>x.id===p.id);return'<div class="card"><div class="row sb" style="align-items:flex-start"><div class="g"><span class="chip">'+esc(p.oem||'—')+'</span> <span class="chip">📍'+esc(p.shelf||'-')+'</span> <span class="chip '+(o?'no':l?'lo':'ok')+'">'+T('qty')+': '+p.stock+' '+T('units')+'</span><div class="b" style="margin-top:5px">'+esc(p.name)+'</div>'+(p.cars?'<div class="mut">🚗 '+esc(p.cars)+'</div>':'')+(p.cross?'<div class="mut">≈ '+esc(p.cross)+'</div>':'')+'</div><div style="text-align:right"><div class="big">'+money(p.sellPrice)+'</div>'+(owner?'<div class="mut">'+T('cost')+': '+money(p.buyPrice)+'</div>':'')+'</div></div><div class="row sb" style="margin-top:8px"><div class="row"><button class="btn s ok" onclick="restock(\''+p.id+'\')">'+T('restock')+'</button><button class="btn s gh" onclick="partForm(\''+p.id+'\')">'+T('edit')+'</button><button class="btn s gh" style="color:var(--bad)" onclick="delPart(\''+p.id+'\')">🗑</button></div><button class="btn s" '+(o?'disabled':'')+' onclick="addCart(\''+p.id+'\')">'+(o?T('oos'):c?T('inc')+' ('+c.qty+')':T('add'))+'</button></div></div>'}).join(''):'<div class="card mut" style="text-align:center">'+T('empty')+'</div>'}
+          function partForm(id){const p=S.parts.find(x=>x.id===id)||{},f=(i,l,v,t)=>'<label>'+T(l)+'</label><input id="f-'+i+'" '+(t||'')+' value="'+esc(v??'')+'">';
+          modal('<h3 style="margin:0">'+(id?T('edit'):T('newp'))+'</h3>'+f('name','name',p.name)+'<div class="grid2"><div>'+f('oem','oem',p.oem)+'</div><div>'+f('shelf','shelf',p.shelf)+'</div></div>'+f('bar','bar',p.barcode,'inputmode="numeric"')+f('cross','cross',p.cross)+f('cars','cars',p.cars)+'<div class="grid2"><div>'+f('buy','buy',p.buyPrice,'inputmode="decimal"')+'</div><div>'+f('sell','sell',p.sellPrice,'inputmode="decimal"')+'</div></div>'+(id?'':f('st','st',0,'inputmode="numeric"'))+'<div class="row" style="margin-top:12px"><button class="btn gh g" onclick="closeM()">'+T('cancel')+'</button><button class="btn g" onclick="savePart(\''+(id||'')+'\')">'+T('save')+'</button></div>')}
+          function savePart(id){const v=i=>$('#f-'+i).value.trim(),name=v('name'),bar=v('bar');if(!name||!num(v('sell'))){toast('⚠️ '+T('name'));return}
+          if(bar&&S.parts.some(p=>p.barcode===bar&&p.id!==id)){toast('⚠️ '+T('dup'));return}
+          const o={name,oem:v('oem'),shelf:v('shelf'),barcode:bar,cross:v('cross'),cars:v('cars'),buyPrice:num(v('buy')),sellPrice:num(v('sell'))};
+          if(id)Object.assign(S.parts.find(p=>p.id===id),o);else{const st=Math.floor(num(v('st')));S.parts.unshift({id:uid('p'),...o,stock:st});if(st>0)S.purchases.push({id:uid('pu'),isoDate:iso(0),date:now(),partName:name,supplierNote:'',qty:st,unitCost:o.buyPrice,totalCost:st*o.buyPrice})}
+          save();closeM();toast(T('saved'));render()}
+          function delPart(id){if(!confirm(T('sure')))return;S.parts=S.parts.filter(p=>p.id!==id);cart=cart.filter(c=>c.id!==id);save();render()}
+          function restock(id){const p=S.parts.find(x=>x.id===id);modal('<h3 style="margin:0">'+esc(p.name)+'</h3><label>'+T('st')+'</label><input id="rq" inputmode="numeric" value="1"><label>'+T('buy')+'</label><input id="rc" inputmode="decimal" value="'+p.buyPrice+'"><label>'+T('sup')+'</label><input id="rs"><div class="row" style="margin-top:12px"><button class="btn gh g" onclick="closeM()">'+T('cancel')+'</button><button class="btn ok g" onclick="doRestock(\''+id+'\')">'+T('save')+'</button></div>')}
+          function doRestock(id){const p=S.parts.find(x=>x.id===id),n=Math.floor(num($('#rq').value)),c=num($('#rc').value);if(n<1)return;p.stock+=n;p.buyPrice=c;S.purchases.push({id:uid('pu'),isoDate:iso(0),date:now(),partName:p.name,supplierNote:$('#rs').value.trim(),qty:n,unitCost:c,totalCost:n*c});save();closeM();toast(T('saved'));render()}
+          /* ---------- SCAN / VOICE ---------- */
+          let cam=null,camT=null;
+          function stopCam(){clearInterval(camT);if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}}
+          async function scanner(){modal('<h3 style="margin:0 0 8px">'+T('scan')+' '+T('bar')+'</h3><video id="vd" playsinline muted></video><div class="row" style="margin-top:8px"><input id="mc" class="g" placeholder="'+T('code')+'" inputmode="numeric"><button class="btn" onclick="found($(\'#mc\').value)">'+T('find')+'</button></div>');
+          if(!('BarcodeDetector' in window)||!navigator.mediaDevices){toast(T('noCam'));return}
+          try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('#vd');v.srcObject=cam;await v.play();const d=new BarcodeDetector();camT=setInterval(async()=>{try{const r=await d.detect(v);if(r.length)found(r[0].rawValue)}catch(e){}},400)}catch(e){toast(T('noCam'))}}
+          function found(c){c=(c||'').trim();if(!c)return;const p=S.parts.find(x=>x.barcode===c||x.oem===c);closeM();if(p){q=c;toast('✅ '+T('found')+': '+p.name);tab='stock';render()}else{toast('⚠️ '+T('nf'));partFormWith(c)}}
+          function partFormWith(c){partForm();$('#f-bar').value=c}
+          function voice(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){toast(T('vns'));return}const r=new R();r.lang=L==='UZ'?'uz-UZ':'tr-TR';r.onresult=e=>{q=e.results[0][0].transcript;vStock()};r.onerror=()=>toast('⚠️ Mic');r.start();toast('🎤 ...')}
+          /* ---------- CART ---------- */
+          function addCart(id){const p=S.parts.find(x=>x.id===id),c=cart.find(x=>x.id===id);if(!p||p.stock<=(c?c.qty:0)){toast('⚠️ '+T('nostock'));return}c?c.qty++:cart.push({id,qty:1});render()}
+          function qtyCart(id,d){const c=cart.find(x=>x.id===id),p=S.parts.find(x=>x.id===id);if(!c)return;if(d>0&&c.qty>=p.stock){toast('⚠️ '+T('nostock'));return}c.qty+=d;if(c.qty<=0)cart=cart.filter(x=>x!==c);render()}
+          const tot=()=>cart.reduce((a,c)=>{const p=S.parts.find(x=>x.id===c.id);a.t+=p.sellPrice*c.qty;a.p+=(p.sellPrice-p.buyPrice)*c.qty;return a},{t:0,p:0});
+          function vCart(){if(!cart.length){$('#v').innerHTML='<div class="card mut" style="text-align:center;padding:30px">🛒 '+T('cartEmpty')+'</div>';return}
+          const t=tot();$('#v').innerHTML=cart.map(c=>{const p=S.parts.find(x=>x.id===c.id);return'<div class="card row sb"><div class="g"><div class="b">'+esc(p.name)+'</div><div class="mut">'+money(p.sellPrice)+' × '+c.qty+' = <b>'+money(p.sellPrice*c.qty)+'</b></div></div><div class="row"><button class="btn s gh" onclick="qtyCart(\''+p.id+'\',-1)">−</button><b>'+c.qty+'</b><button class="btn s gh" onclick="qtyCart(\''+p.id+'\',1)">+</button></div></div>'}).join('')+'<div class="card"><label>'+T('cust')+'</label><select id="cs">'+S.customers.map(c=>'<option value="'+c.id+'" '+(c.id===cust0?'selected':'')+'>'+esc(c.isWalkIn?T('walk'):c.name+(c.workshop?' ('+c.workshop+')':''))+(c.balance?' • '+money(c.balance):'')+'</option>').join('')+'</select><div class="row sb" style="margin:12px 0"><span class="b">'+T('total')+'</span><span class="big" style="font-size:22px">'+money(t.t)+'</span></div>'+(owner?'<div class="mut">'+T('profit')+': '+money(t.p)+'</div>':'')+'<div class="grid2"><div><label>'+T('disc')+'</label><input id="dc" inputmode="decimal" placeholder="0" oninput="upd()"></div><div><label>'+T('paid')+' ('+T('credit')+')</label><input id="pd" inputmode="decimal" placeholder="0"></div></div><div class="row sb" style="margin:10px 0 0"><span class="mut">'+T('total')+' − '+T('disc')+'</span><b id="gt" class="big">'+money(t.t)+'</b></div><div class="grid2" style="margin-top:8px"><button class="btn ok" onclick="sell(\'CASH\')">'+T('cash')+'</button><button class="btn" onclick="sell(\'CARD\')">'+T('card')+'</button></div><button class="btn am" style="width:100%;margin-top:8px" onclick="sell(\'CREDIT\')">'+T('credit')+'</button><button class="btn gh" style="width:100%;margin-top:8px" onclick="cart=[];render()">'+T('clear')+'</button></div>'}
+          function upd(){const t=tot();$('#gt').textContent=money(t.t-Math.min(num($('#dc').value),t.t))}
+          function sell(pay){const cs=$('#cs').value;cust0=cs;const c=S.customers.find(x=>x.id===cs);if(pay==='CREDIT'&&c.isWalkIn){toast('⚠️ '+T('needC'));return}
+          for(const i of cart){if(S.parts.find(p=>p.id===i.id).stock<i.qty){toast('⚠️ '+T('nostock'));return}}
+          const t0=tot(),disc=Math.min(num($('#dc').value),t0.t),t={t:t0.t-disc,p:t0.p-disc},paid=pay==='CREDIT'?Math.min(num($('#pd').value),t.t):t.t,items=cart.map(i=>{const p=S.parts.find(x=>x.id===i.id);p.stock-=i.qty;return i.qty+'x '+p.name}),d=now(),cn=c.isWalkIn?T('walk'):c.name+(c.workshop?' ('+c.workshop+')':'');
+          const lines=cart.map(i=>{const p=S.parts.find(x=>x.id===i.id);return i.qty+' x '+p.name+'\n   '+money(p.sellPrice)+' = '+money(p.sellPrice*i.qty)}).join('\n'),
+          rc='🔧 '+user()+'\n'+d+'\n'+cn+'\n--------------------\n'+lines+'\n--------------------\n'+(disc?T('disc')+': -'+money(disc)+'\n':'')+T('total')+': '+money(t.t)+'\n'+T('pay')+': '+T(pay.toLowerCase())+(pay==='CREDIT'?'\n'+T('paid')+': '+money(paid)+'\n'+T('left')+': '+money(t.t-paid):'');
+          S.sales.push({id:uid('s'),isoDate:iso(0),date:d,customerName:cn,paymentCode:pay,itemsSummary:items.join(', '),total:t.t,paid,profit:t.p,receiptText:rc,custId:cs});
+          if(pay==='CREDIT'&&t.t-paid>0){c.balance+=t.t-paid;c.history.unshift({date:d,type:'CREDIT',note:items.join(', '),amount:t.t-paid})}
+          save();cart=[];render();receipt(rc,c.phone)}
+          function receipt(r,ph){modal('<h3 style="margin:0 0 8px">'+T('done')+'</h3><pre id="rcp">'+esc(r)+'</pre><div class="row wr"><button class="btn gh g" onclick="cp($(\'#rcp\').textContent)">'+T('copy')+'</button><button class="btn ok g" onclick="window.open(\'https://wa.me/'+String(ph||'').replace(/\D/g,'')+'?text=\'+encodeURIComponent($(\'#rcp\').textContent))">'+T('wa')+'</button><button class="btn gh g" onclick="pdfReceipt()">📄 PDF</button></div><button class="btn" style="width:100%;margin-top:8px" onclick="closeM()">'+T('close')+'</button>')}
+          function cp(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}).finally(()=>toast('✅ '+T('copied')))}
+          /* ---------- CUSTOMERS ---------- */
+          function vCust(){const cs=S.customers.filter(c=>!c.isWalkIn);$('#v').innerHTML='<div class="row sb" style="margin-bottom:10px"><div class="card g" style="margin:0"><span class="mut">'+T('debt')+'</span><div class="big" style="color:var(--bad)">'+money(cs.reduce((s,c)=>s+c.balance,0))+'</div></div><button class="btn" onclick="custForm()">'+T('newc')+'</button></div>'+cs.map(c=>'<div class="card row sb" onclick="custDetail(\''+c.id+'\')"><div class="g"><div class="b">'+esc(c.name)+'</div><div class="mut">'+esc(c.workshop)+' '+esc(c.phone)+'</div></div><span class="chip '+(c.balance>0?'no':'ok')+'">'+money(c.balance)+'</span></div>').join('')}
+          function custForm(){modal('<h3 style="margin:0">'+T('newc')+'</h3><label>'+T('nm')+' *</label><input id="cn"><label>'+T('shop')+'</label><input id="cw"><label>'+T('phone')+'</label><input id="cph" type="tel"><div class="row" style="margin-top:12px"><button class="btn gh g" onclick="closeM()">'+T('cancel')+'</button><button class="btn g" onclick="saveCust()">'+T('save')+'</button></div>')}
+          function saveCust(){const n=$('#cn').value.trim();if(!n)return;S.customers.push({id:uid('c'),name:n,workshop:$('#cw').value.trim(),phone:$('#cph').value.trim(),balance:0,history:[]});save();closeM();render()}
+          function custDetail(id){const c=S.customers.find(x=>x.id===id);modal('<div class="row sb"><h3 style="margin:0">'+esc(c.name)+'</h3><span class="chip no">'+money(c.balance)+'</span></div><div class="mut">'+esc(c.workshop)+' '+esc(c.phone)+'</div><label>'+T('collect')+'</label><div class="row"><input id="ca" class="g" inputmode="decimal" value="'+c.balance+'"><button class="btn ok" onclick="collect(\''+id+'\')">'+T('collect')+'</button></div><label>'+T('hist')+'</label>'+(c.history.slice(0,30).map(h=>'<div class="row sb mut" style="border-bottom:1px solid var(--line);padding:5px 0"><span>'+esc(h.date)+'<br>'+esc(h.note)+'</span><b style="color:'+(h.type==='CREDIT'?'var(--bad)':'var(--ok)')+'">'+(h.type==='CREDIT'?'+':'−')+money(h.amount)+'</b></div>').join('')||'<div class="mut">—</div>')+''+(c.balance>0&&c.phone?'<button class="btn ok" style="width:100%;margin-top:10px" onclick="remind(\''+id+'\')">'+T('rem')+'</button>':'')+'<button class="btn gh" style="width:100%;margin-top:10px" onclick="closeM()">'+T('close')+'</button>')}
+          function remind(id){const c=S.customers.find(x=>x.id===id);window.open('https://wa.me/'+c.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(T('remt')+' '+money(c.balance)+' — '+user()))}
+          function collect(id){const c=S.customers.find(x=>x.id===id),a=Math.min(num($('#ca').value),c.balance);if(a<=0)return;c.balance-=a;c.history.unshift({date:now(),type:'PAYMENT',note:T('collect'),amount:a});S.sales.push({id:uid('s'),isoDate:iso(0),date:now(),customerName:c.name,paymentCode:'COLLECT',itemsSummary:T('collect'),total:a,profit:0,receiptText:'',custId:id});save();closeM();toast(T('saved'));render()}
+          /* ---------- REPORT ---------- */
+          function vRep(){const all=rd==='ALL',ss=S.sales.filter(s=>all||s.isoDate===rd),pp=S.purchases.filter(p=>all||p.isoDate===rd),rev=ss.filter(s=>s.paymentCode!=='COLLECT'),cash=ss.reduce((a,s)=>a+(s.paymentCode==='CREDIT'?(s.paid||0):s.total),0),sv=rev.reduce((a,s)=>a+s.total,0),pr=rev.reduce((a,s)=>a+s.profit,0),bv=pp.reduce((a,p)=>a+p.totalCost,0),
+          rows=[...rev.map(s=>({d:s.date,t:s.paymentCode,x:s.customerName+' — '+s.itemsSummary,a:s.total,id:s.id,k:'s'})),...ss.filter(s=>s.paymentCode==='COLLECT').map(s=>({d:s.date,t:'COLLECT',x:s.customerName,a:s.total,k:'c'})),...pp.map(p=>({d:p.date,t:'BUY',x:p.partName+' ×'+p.qty+(p.supplierNote?' • '+p.supplierNote:''),a:-p.totalCost,k:'b'}))].reverse();
+          LR=rows;RS={sv,cash,bv,pr};$('#v').innerHTML='<div class="card noprint"><div class="row"><button class="btn s '+(rd===iso(0)?'':'gh')+'" onclick="rd=iso(0);vRep()">'+T('today')+'</button><button class="btn s '+(rd===iso(-1)?'':'gh')+'" onclick="rd=iso(-1);vRep()">'+T('yest')+'</button><button class="btn s '+(all?'':'gh')+'" onclick="rd=\'ALL\';vRep()">'+T('all')+'</button><input type="date" class="g" value="'+(all?'':rd)+'" onchange="rd=this.value||iso(0);vRep()"></div></div><div class="grid2" style="margin-bottom:10px"><div class="stat"><span class="mut">'+T('sales')+'</span><b>'+money(sv)+'</b></div><div class="stat"><span class="mut">💵 Cash+Card</span><b>'+money(cash)+'</b></div><div class="stat"><span class="mut">'+T('buys')+'</span><b>'+money(bv)+'</b></div>'+(owner?'<div class="stat"><span class="mut">'+T('profit')+'</span><b style="color:var(--ok)">'+money(pr)+'</b></div><div class="stat" style="grid-column:span 2"><span class="mut">'+T('stockval')+'</span><b>'+money(S.parts.reduce((a,p)=>a+p.buyPrice*p.stock,0))+'</b></div>':'')+'</div><div class="card"><div class="row sb"><b>'+T('ledger')+'</b><button class="btn s gh noprint" onclick="pdfReport()">📄 PDF</button><button class="btn s gh noprint" onclick="csv()">⬇ CSV</button></div><table>'+(rows.map(r=>'<tr><td class="mut">'+esc(r.d)+'</td><td>'+esc(r.x)+'<br><span class="chip">'+esc(r.t)+'</span></td><td style="text-align:right;font-weight:800;color:'+(r.a<0?'var(--bad)':'var(--ok)')+'">'+money(r.a)+(r.k==='s'?'<br><a class="noprint" style="color:var(--bad);font-size:11px" onclick="voidSale(\''+r.id+'\')">'+T('ret')+'</a>':'')+'</td></tr>').join('')||'<tr><td class="mut">—</td></tr>')+'</table></div>'}
+          async function saveFile(n,d,m,isB64){const C=window.Capacitor,P=C&&C.Plugins;try{if(P&&P.Filesystem&&P.Share){const w=await P.Filesystem.writeFile({path:n,data:isB64?d:btoa(unescape(encodeURIComponent(d))),directory:'CACHE'});await P.Share.share({title:n,files:[w.uri]});return}}catch(e){}
+          const bin=isB64?Uint8Array.from(atob(d),c=>c.charCodeAt(0)):d;try{const f=new File([bin],n,{type:m});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:n});return}}catch(e){}
+          const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bin],{type:m}));a.download=n;a.click()}
+          const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t)};
+          function mkPdf(pg){const parts=[],xr=[];let off=0;const add=x=>{const b=typeof x==='string'?new TextEncoder().encode(x):x;parts.push(b);off+=b.length},ob=(n,body)=>{xr[n]=off;add(n+' 0 obj\n'+body+'\nendobj\n')};add('%PDF-1.4\n');
+          ob(1,'<</Type/Catalog/Pages 2 0 R>>');ob(2,'<</Type/Pages/Kids['+pg.map((_,i)=>(3+3*i)+' 0 R').join(' ')+']/Count '+pg.length+'>>');
+          pg.forEach((p,i)=>{const c='q 595 0 0 842 0 0 cm /I Do Q';ob(3+3*i,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I '+(5+3*i)+' 0 R>>>>/Contents '+(4+3*i)+' 0 R>>');ob(4+3*i,'<</Length '+c.length+'>>\nstream\n'+c+'\nendstream');xr[5+3*i]=off;add((5+3*i)+' 0 obj\n<</Type/XObject/Subtype/Image/Width '+p.w+'/Height '+p.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+p.d.length+'>>\nstream\n');add(p.d);add('\nendstream\nendobj\n')});
+          const N=3+3*pg.length,x0=off;add('xref\n0 '+N+'\n0000000000 65535 f \n');for(let i=1;i<N;i++)add(String(xr[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<</Size '+N+'/Root 1 0 R>>\nstartxref\n'+x0+'\n%%EOF');
+          const o=new Uint8Array(off);let k=0;parts.forEach(b=>{o.set(b,k);k+=b.length});return o}
+          async function sharePdf(name,title,lines){toast('📄 ...');const W=1190,H=1684,M=70,LH=36,cv=[];let c,x,y;const F=b=>(b?'bold ':'')+'24px Arial,Helvetica,sans-serif',np=()=>{c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#0f172a';y=M+20;cv.push(c)};np();x.font='bold 38px Arial,sans-serif';x.fillText(title,M,y);y+=LH+8;x.font='20px Arial,sans-serif';x.fillStyle='#64748b';x.fillText(now()+' • AvtoQism POS',M,y);x.fillStyle='#0f172a';y+=LH+10;
+          for(const l of lines){if(l==='-'){x.fillRect(M,y-24,W-2*M,2);y+=8;continue}const[a,r,b]=l;x.font=F(b);const rw=r?x.measureText(r).width+24:0,mx=W-2*M-rw,ls=[];let cur='';String(a).split(' ').forEach(w=>{const t=cur?cur+' '+w:w;if(x.measureText(t).width>mx&&cur){ls.push(cur);cur=w}else cur=t});ls.push(cur);
+          ls.forEach((t,i)=>{if(y>H-M){np();x.font=F(b)}x.fillText(t,M,y);if(i===0&&r){x.textAlign='right';x.fillText(r,W-M,y);x.textAlign='left'}y+=LH})}
+          const pg=cv.map(k=>({d:Uint8Array.from(atob(k.toDataURL('image/jpeg',.88).split(',')[1]),ch=>ch.charCodeAt(0)),w:W,h:H}));await saveFile(name,b64(mkPdf(pg)),'application/pdf',true)}
+          function pdfReport(){const all=rd==='ALL';if(tab!=='rep'){rd=iso(0);tab='rep';vRep()}const L2=[[T('sales'),money(RS.sv),1],[T('buys'),money(RS.bv),1],['💵 Cash+Card',money(RS.cash),1]];if(owner)L2.push([T('profit'),money(RS.pr),1]);L2.push('-');LR.forEach(r=>L2.push([r.d+'  ['+r.t+']  '+r.x,money(r.a)]));sharePdf('hisobot_'+(rd==='ALL'?'all':rd)+'.pdf',user()+' — '+T('rep')+' '+(rd==='ALL'?T('all'):rd),L2)}
+          function pdfStock(){const L2=[[T('stockval'),money(S.parts.reduce((a,p)=>a+p.buyPrice*p.stock,0)),1],'-'];S.parts.forEach(p=>L2.push([p.name+' • '+(p.oem||'')+' • '+(p.shelf||''),p.stock+' '+T('units')+' × '+money(p.sellPrice),p.stock<=4]));sharePdf('ombor_'+iso(0)+'.pdf',user()+' — '+T('stock'),L2)}
+          function pdfReceipt(){sharePdf('chek_'+Date.now()+'.pdf',user(),$('#rcp').textContent.split('\n').map(l=>[l]))}
+          function csv(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';saveFile('hisobot_'+(rd==='ALL'?'all':rd)+'.csv','\ufeff'+['Date,Type,Description,Amount'].concat(LR.map(r=>[r.d,r.t,r.x,r.a].map(q).join(','))).join('\n'),'text/csv')}
+          function voidSale(id){if(!confirm(T('ret')+'?'))return;const s=S.sales.find(x=>x.id===id);if(!s)return;(s.itemsSummary.split(', ')).forEach(it=>{const m=it.match(/^(\d+)x (.+)$/);if(m){const p=S.parts.find(x=>x.name===m[2]);if(p)p.stock+=+m[1]}});
+          if(s.paymentCode==='CREDIT'){const c=S.customers.find(x=>x.id===s.custId);if(c){const dv=s.total-(s.paid||0);c.balance=Math.max(0,c.balance-dv);c.history.unshift({date:now(),type:'PAYMENT',note:T('ret'),amount:dv})}}
+          S.sales=S.sales.filter(x=>x.id!==id);save();toast(T('rets'));render()}
+          /* ---------- BACKUP ---------- */
+          function backup(){modal('<h3 style="margin:0 0 10px">💾 '+T('backup')+'</h3><button class="btn" style="width:100%" onclick="exportData()">'+T('export')+'</button><label>'+T('import')+'</label><input type="file" accept=".json,application/json" onchange="importData(this.files[0])"><button class="btn bad" style="width:100%;margin-top:14px" onclick="resetAll()">'+T('reset')+'</button>')}
+          function exportData(){saveFile('avtoqism_'+iso(0)+'.json',JSON.stringify(S,null,1),'application/json')}
+          function importData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!Array.isArray(s.parts)||!Array.isArray(s.customers))throw 0;if(!confirm(T('sure')))return;S=s;S.sales=S.sales||[];S.purchases=S.purchases||[];save();closeM();render();toast(T('saved'))}catch(e){toast('⚠️ JSON')}};r.readAsText(f)}
+          function resetAll(){if(!confirm(T('sure')))return;S=seed();cart=[];save();closeM();render()}
+          /* ---------- BOOT ---------- */
+          function boot(){document.documentElement.lang=L.toLowerCase();shell()}
+          document.addEventListener('DOMContentLoaded',()=>{const sh=shops().find(x=>x.sid===localStorage[KS]);if(sh){openShop(sh);boot()}else{shell();auth()}});
+          </script></body></html>
+          EOF_APP
+          cat > package.json <<'EOF_PKG'
+          {"name":"avtoqism-pos","version":"2.0.0","private":true,"dependencies":{"@capacitor/android":"^6.1.2","@capacitor/core":"^6.1.2","@capacitor/filesystem":"^6.0.1","@capacitor/share":"^6.0.2"},"devDependencies":{"@capacitor/cli":"^6.1.2"}}
+          EOF_PKG
+          cat > capacitor.config.json <<'EOF_CAP'
+          {"appId":"com.avtoqism.pos","appName":"AvtoQism POS","webDir":"www"}
+          EOF_CAP
+      - run: npm install
+      - run: npx cap add android
+      - name: Camera permission
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' $M
-      - name: Sync web assets
-        run: npx cap sync android
+      - run: npx cap sync android
       - name: Build debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
@@ -29,29 +211,3 @@ jobs:
         with:
           name: AvtoQism-POS-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-EOF_AQ
-cat > 'package.json' <<'EOF_AQ'
-{
-  "name": "avtoqism-pos",
-  "version": "2.0.0",
-  "private": true,
-  "dependencies": {
-    "@capacitor/android": "^6.1.2",
-    "@capacitor/core": "^6.1.2",
-    "@capacitor/filesystem": "^6.0.1",
-    "@capacitor/share": "^6.0.2"
-  },
-  "devDependencies": {
-    "@capacitor/cli": "^6.1.2"
-  }
-}
-EOF_AQ
-cat > 'capacitor.config.json' <<'EOF_AQ'
-{
-  "appId": "com.avtoqism.pos",
-  "appName": "AvtoQism POS",
-  "webDir": "www",
-  "android": { "allowMixedContent": false }
-}
-EOF_AQ
-echo 'Tamam: 4 dosya olusturuldu. Simdi: git add . && git commit -m "AvtoQism POS" && git push'
