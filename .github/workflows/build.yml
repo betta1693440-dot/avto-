@@ -1,3 +1,8 @@
+#!/bin/bash
+# AvtoQism POS - tum dosyalari olusturur. Bos bir repo klasorunde calistirin.
+set -e
+mkdir -p www .github/workflows
+cat > 'www/index.html' <<'EOF_AQ'
 <!DOCTYPE html>
 <html lang="uz"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -169,6 +174,8 @@ function resetAll(){if(!confirm(T('sure')))return;S=seed();cart=[];save();closeM
 function boot(){document.documentElement.lang=L.toLowerCase();shell()}
 document.addEventListener('DOMContentLoaded',()=>{const sh=shops().find(x=>x.sid===localStorage[KS]);if(sh){openShop(sh);boot()}else{shell();auth()}});
 </script></body></html>
+EOF_AQ
+cat > '.github/workflows/build.yml' <<'EOF_AQ'
 name: Build Android APK
 on:
   push:
@@ -200,6 +207,8 @@ jobs:
         with:
           name: AvtoQism-POS-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+EOF_AQ
+cat > 'package.json' <<'EOF_AQ'
 {
   "name": "avtoqism-pos",
   "version": "2.0.0",
@@ -214,9 +223,13 @@ jobs:
     "@capacitor/cli": "^6.1.2"
   }
 }
+EOF_AQ
+cat > 'capacitor.config.json' <<'EOF_AQ'
 {
   "appId": "com.avtoqism.pos",
   "appName": "AvtoQism POS",
   "webDir": "www",
   "android": { "allowMixedContent": false }
 }
+EOF_AQ
+echo 'Tamam: 4 dosya olusturuldu. Simdi: git add . && git commit -m "AvtoQism POS" && git push'
